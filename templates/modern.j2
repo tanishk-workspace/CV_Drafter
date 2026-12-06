@@ -1,0 +1,156 @@
+<style>
+  .tpl-modern {
+    font-family: Arial, Helvetica, sans-serif;
+    color: #111827;
+    line-height: 1.45;
+  }
+  .tpl-modern .modern-header {
+    text-align: left;
+    border-bottom: 2px solid #111827;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+  }
+  .tpl-modern h1 {
+    font-size: 20pt;
+    margin-bottom: 4px;
+  }
+  .tpl-modern .cv-contact {
+    font-size: 9.5pt;
+    color: #374151;
+  }
+  .tpl-modern .cv-section {
+    margin-bottom: 14px;
+  }
+  .tpl-modern h2 {
+    font-size: 10.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #111827;
+    border-bottom: 1px solid #9ca3af;
+    padding-bottom: 2px;
+    margin-bottom: 8px;
+    break-after: avoid;
+  }
+  .tpl-modern p, .tpl-modern li {
+    font-size: 10pt;
+  }
+  .tpl-modern .skills-list {
+    list-style: none;
+    padding-left: 0;
+  }
+  .tpl-modern .skills-list li {
+    margin-bottom: 3px;
+  }
+  .tpl-modern .cv-entry {
+    margin-bottom: 10px;
+    break-inside: avoid;
+  }
+  .tpl-modern .entry-header {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    font-size: 10pt;
+    margin-bottom: 3px;
+  }
+  .tpl-modern .entry-date {
+    margin-left: auto;
+    color: #4b5563;
+  }
+  .tpl-modern ul:not(.skills-list) {
+    padding-left: 18px;
+  }
+  .tpl-modern li {
+    margin-bottom: 3px;
+  }
+</style>
+
+<div class="tpl-modern">
+  <header class="modern-header">
+    <h1>{{ profile.name }}</h1>
+    <p class="cv-contact">
+      {{ profile.location }} &bull; {{ profile.phone }} &bull; {{ profile.email }}
+      {% if profile.linkedin %} &bull; {{ profile.linkedin }}{% endif %}
+      {% if profile.github %} &bull; {{ profile.github }}{% endif %}
+    </p>
+  </header>
+
+  {% if summaries.length > 0 %}
+  <section class="cv-section">
+    <h2>Summary</h2>
+    <p>{{ summaries[0].description }}</p>
+  </section>
+  {% endif %}
+
+  {% if skills.length > 0 %}
+  <section class="cv-section">
+    <h2>Skills</h2>
+    <ul class="skills-list">
+      {% for group in skills %}
+      <li><strong>{{ group.class }}:</strong> {{ group.items | join(" | ") }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if experience.length > 0 %}
+  <section class="cv-section">
+    <h2>Work Experience</h2>
+    {% for exp in experience %}
+    <div class="cv-entry">
+      <div class="entry-header">
+        <strong>{{ exp.company }}</strong> | <span>{{ exp.role }}</span>
+        <span class="entry-date">{{ exp.period }} ({{ exp.location }})</span>
+      </div>
+      <ul>
+        {% for bullet in exp.bullets %}
+        <li>{{ bullet }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if projects.length > 0 %}
+  <section class="cv-section">
+    <h2>Projects</h2>
+    {% for proj in projects %}
+    <div class="cv-entry">
+      <div class="entry-header">
+        <strong>{{ proj.name }}</strong>
+        <span class="entry-date">{{ proj.tech }}</span>
+      </div>
+      <p>{{ proj.description }}</p>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if education.length > 0 %}
+  <section class="cv-section">
+    <h2>Education</h2>
+    {% for edu in education %}
+    <div class="cv-entry">
+      <div class="entry-header">
+        <strong>{{ edu.institution }}</strong> — <span>{{ edu.degree }}</span>
+        <span class="entry-date">{{ edu.period }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if publications.length > 0 %}
+  <section class="cv-section">
+    <h2>Research &amp; Publications</h2>
+    <ul>
+      {% for pub in publications %}
+      <li class="cv-entry">
+        {{ pub.authors }} ({{ pub.year }}). <strong>"{{ pub.title }}."</strong> <em>{{ pub.venue }}</em>.
+        {% if pub.link %} {{ pub.link }}{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>

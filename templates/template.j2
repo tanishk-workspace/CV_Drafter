@@ -1,0 +1,73 @@
+<header class="cv-header">
+  <h1>{{ profile.name }}</h1>
+  <p class="cv-contact">
+    {{ profile.location }} | {{ profile.phone }} | {{ profile.email }}
+    {% if profile.linkedin %} | {{ profile.linkedin }}{% endif %}
+    {% if profile.github %} | {{ profile.github }}{% endif %}
+  </p>
+</header>
+
+{% if summaries.length > 0 %}
+<section class="cv-section">
+  <h2>PROFESSIONAL SUMMARY</h2>
+  <p>{{ summaries[0].description }}</p>
+</section>
+{% endif %}
+
+{% if skills.length > 0 %}
+<section class="cv-section">
+  <h2>TECHNICAL SKILLS</h2>
+  <ul class="skills-list">
+    {% for skill in skills %}
+    <li><strong>{{ skill.category }}:</strong> {{ skill.items }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if experience.length > 0 %}
+<section class="cv-section">
+  <h2>EXPERIENCE</h2>
+  {% for exp in experience %}
+  <div class="cv-entry">
+    <div class="entry-header">
+      <strong>{{ exp.role }}</strong> — <span>{{ exp.company }}, {{ exp.location }}</span>
+      <span class="entry-date">{{ exp.period }}</span>
+    </div>
+    <ul>
+      {% for bullet in exp.bullets %}
+      <li>{{ bullet }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if projects.length > 0 %}
+<section class="cv-section">
+  <h2>PROJECTS</h2>
+  {% for proj in projects %}
+  <div class="cv-entry">
+    <div class="entry-header">
+      <strong>{{ proj.name }}</strong> <span>({{ proj.tech }})</span>
+    </div>
+    <p>{{ proj.description }}</p>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if education.length > 0 %}
+<section class="cv-section">
+  <h2>EDUCATION</h2>
+  {% for edu in education %}
+  <div class="cv-entry">
+    <div class="entry-header">
+      <strong>{{ edu.degree }}</strong> — <span>{{ edu.institution }}</span>
+      <span class="entry-date">{{ edu.period }}</span>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}

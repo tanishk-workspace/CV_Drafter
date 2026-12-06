@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATS CV Generator</title>
+  <link rel="stylesheet" href="style.css" />
+<!-- Nunjucks (Jinja2 template rendering) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/nunjucks/3.2.4/nunjucks.min.js"></script>
+
+<!-- JSZip (Create & read cv_gen_assets.zip) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js"></script>
+
+</head>
+<body>
+  <div class="app-container">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>ATS CV Builder</h2>
+        <p>Customize template, toggle fields, and export multi-page PDF.</p>
+        <!-- Target Role (#Hashtag) Dropdown + Save New Preset -->
+        <div class="template-selector">
+          <label for="preset-select"><strong>Target Role (#Hashtag)</strong></label>
+          <select id="preset-select">
+            <option value="">-- Manual Selection --</option>
+          </select>
+
+          <div style="display:flex; gap:6px; margin-top:6px;">
+            <input type="text" id="new-preset-tag" placeholder="#tag (e.g. #ml)" style="flex:1; padding:6px 8px; border:1px solid #d1d5db; border-radius:6px; font-size:0.8rem;" />
+            <input type="text" id="new-preset-target" placeholder="Target Role" style="flex:1.4; padding:6px 8px; border:1px solid #d1d5db; border-radius:6px; font-size:0.8rem;" />
+            <button type="button" id="save-preset-btn" class="btn secondary" style="padding:6px 10px; font-size:0.78rem;">+ Save</button>
+          </div>
+        </div>
+
+        <!-- Template Dropdown -->
+        <div class="template-selector">
+          <label for="template-select"><strong>CV Template (.j2)</strong></label>
+          <select id="template-select">
+            <option value="templates/classic.j2">Classic ATS (Standard)</option>
+            <option value="templates/modern.j2">Modern Clean (Left-Aligned)</option>
+            <option value="templates/academic.j2">Academic &amp; Research Focus</option>
+          </select>
+        </div>
+
+        <div class="action-grid">
+          <button id="export-pdf-btn" class="btn primary">Export CV as PDF</button>
+          <button id="export-zip-btn" class="btn secondary">Save Assets (.zip)</button>
+        </div>
+
+        <div class="gdrive-box">
+          <span class="box-title">Restore, Edit, or Create Config</span>
+          <label for="import-zip-input" class="btn gdrive-outline" style="display:block; width:100%;">
+            Upload cv_gen_assets.zip
+          </label>
+          <input type="file" id="import-zip-input" accept=".zip,.json,.j2" hidden />
+
+          <div class="create-link-wrap" style="display:flex; justify-content:space-between; padding:0 4px;">
+            <a href="#" id="edit-config-btn" class="create-config-link">&#9998; Edit current config</a>
+            <a href="#" id="open-config-builder" class="create-config-link">+ New blank config</a>
+          </div>
+          <small id="status-msg">Loaded default local files.</small>
+        </div>
+      </div>
+
+      <div id="filter-controls"></div>
+    </aside>
+
+    <!-- Right Preview -->
+    <main class="preview-wrapper">
+      <div>
+        <div class="page-info">
+          <span>Live Multi-Page A4 Preview</span>
+          <span id="page-estimate">Est. Pages: 1</span>
+        </div>
+        <article id="cv-document" class="cv-page"></article>
+      </div>
+    </main>
+  </div>
+
+  <!-- Config Builder Modal -->
+  <div id="config-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2>CV Configuration Builder</h2>
+          <p>Fill out your details, add/remove entries with icons, then apply or save as ZIP.</p>
+        </div>
+        <div class="modal-header-actions">
+          <button type="button" id="clear-form-btn" class="btn secondary small-btn" title="Start with blank fields">Clear All</button>
+          <button type="button" id="close-modal-btn" class="icon-btn-close" title="Close">&times;</button>
+        </div>
+      </div>
+
+      <div id="builder-form-body" class="modal-body">
+        <!-- 1. Profile -->
+        <section class="builder-section">
+          <h3>1. Personal Profile</h3>
+          <div class="form-grid-2">
+            <input type="text" id="cfg-name" placeholder="Full Name *" />
+            <input type="email" id="cfg-email" placeholder="Email Address *" />
+            <input type="text" id="cfg-phone" placeholder="Phone Number" />
+            <input type="text" id="cfg-location" placeholder="City, Country" />
+            <input type="text" id="cfg-linkedin" placeholder="LinkedIn (e.g. https://linkedin.com)" />
+            <input type="text" id="cfg-github" placeholder="GitHub / Portfolio URL" />
+          </div>
+        </section>
+
+        <!-- 2. Summaries -->
+        <section class="builder-section">
+          <div class="section-bar">
+            <h3>2. Professional Summaries</h3>
+            <button type="button" class="btn-add" onclick="addSummaryRow()"><span>+</span> Add Summary</button>
+          </div>
+          <div id="builder-summaries"></div>
+        </section>
+
+        <!-- 3. Skills -->
+        <section class="builder-section">
+          <div class="section-bar">
+            <h3>3. Skill Categories &amp; Items</h3>
+            <button type="button" class="btn-add" onclick="addSkillCatRow()"><span>+</span> Add Category</button>
+          </div>
+          <div id="builder-skills"></div>
+        </section>
+
+        <!-- 4. Experience -->
+        <section class="builder-section">
+          <div class="section-bar">
+            <h3>4. Work Experience</h3>
+            <button type="button" class="btn-add" onclick="addExpRow()"><span>+</span> Add Role</button>
+          </div>
+          <div id="builder-experience"></div>
+        </section>
+
+        <!-- 5. Projects -->
+        <section class="builder-section">
+          <div class="section-bar">
+            <h3>5. Projects</h3>
+            <button type="button" class="btn-add" onclick="addProjRow()"><span>+</span> Add Project</button>
+          </div>
+          <div id="builder-projects"></div>
+        </section>
+
+        <!-- 6. Education -->
+        <section class="builder-section">
+          <div class="section-bar">
+            <h3>6. Education</h3>
+            <button type="button" class="btn-add" onclick="addEduRow()"><span>+</span> Add Education</button>
+          </div>
+          <div id="builder-education"></div>
+        </section>
+
+        <!-- 7. Research & Publications -->
+        <section class="builder-section">
+          <div class="section-bar">
+            <h3>7. Research &amp; Publications</h3>
+            <button type="button" class="btn-add" onclick="addPubRow()"><span>+</span> Add Publication</button>
+          </div>
+          <div id="builder-publications"></div>
+                  <!-- 8. Target Role Presets (#Hashtags) -->
+        <section class="builder-section">
+          <div class="section-bar">
+            <h3>8. Target Role Presets (#Hashtags)</h3>
+            <button type="button" class="btn-add" onclick="addPresetRow()"><span>+</span> Add Hashtag Preset</button>
+          </div>
+          <p style="font-size:0.76rem; color:#6b7280; margin-bottom:8px;">
+            Each hashtag captures your currently checked sidebar items (or keeps its existing item IDs).
+          </p>
+          <div id="builder-presets"></div>
+        </section>
+        </section>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="apply-config-btn" class="btn primary">Use Directly in Generator</button>
+        <button type="button" id="save-builder-zip-btn" class="btn gdrive-outline">Save as cv_gen_assets.zip</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let cvConfig = null;
+    let cvPresets = { presets: [] };
+    const presetSelect = document.getElementById("preset-select");
+    let templatesCache = {};
+    let currentTemplateKey = "templates/classic.j2";
+
+    const statusMsg = document.getElementById("status-msg");
+    const controlsContainer = document.getElementById("filter-controls");
+    const cvDocument = document.getElementById("cv-document");
+    const templateSelect = document.getElementById("template-select");
+    const pageEstimateEl = document.getElementById("page-estimate");
+    const configModal = document.getElementById("config-modal");
+
+    const standardSections = [
+      { key: "summaries", title: "Professional Summary", type: "radio" },
+      { key: "experience", title: "Experience", type: "checkbox" },
+      { key: "projects", title: "Projects", type: "checkbox" },
+      { key: "publications", title: "Research & Publications", type: "checkbox" }
+    ];
+
+
+    async function init() {
+      const fallbackConfig = {
+        profile: { name: "Your Name", email: "you@example.com", phone: "+91 98765 43210", location: "Lucknow, India" },
+        summaries: [{ id: "sum-1", label: "Default Summary", selected: true, description: "Click '+ Create a config' to customize your resume." }],
+        skills: [],
+        experience: [],
+        projects: [],
+        education: [],
+        publications: []
+      };
+
+      try {
+        const templatePaths = [
+          "templates/classic.j2",
+          "templates/modern.j2",
+          "templates/academic.j2"
+        ];
+
+        const [cfgRes, presetsRes, ...tplResponses] = await Promise.all([
+          fetch("cv_config.json"),
+          fetch("cv_presets.json"),
+          ...templatePaths.map(path => fetch(path))
+        ]);
+
+        const cfgText = await cfgRes.text();
+        cvConfig = cfgText.trim().startsWith("{") ? JSON.parse(cfgText) : fallbackConfig;
+
+        const presetsText = await presetsRes.text();
+        cvPresets = presetsText.trim().startsWith("{") ? JSON.parse(presetsText) : { presets: [] };
+
+        for (let i = 0; i < templatePaths.length; i++) {
+          templatesCache[templatePaths[i]] = await tplResponses[i].text();
+        }
+
+        renderPresetDropdown();
+        renderControls();
+        renderCV();
+        statusMsg.textContent = cfgText.trim().startsWith("{")
+          ? "Loaded local JSON configs."
+          : "Using fallback config (create or upload cv_config.json).";
+      } catch (err) {
+        statusMsg.textContent = "Error loading templates or config.";
+        console.error(err);
+      }
+    }
+
+
+    function renderPresetDropdown() {
+      presetSelect.innerHTML = '<option value="">-- Manual Selection --</option>';
+      (cvPresets.presets || []).forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.tag;
+        opt.textContent = p.tag + " — " + p.target;
+        presetSelect.appendChild(opt);
+      });
+    }
+
+    function applyHashtagPreset(tag) {
+      const preset = (cvPresets.presets || []).find(p => p.tag === tag);
+      if (!preset) return;
+
+      const targetIds = new Set(preset.selectIds || []);
+
+      ["summaries", "experience", "projects", "publications"].forEach(secKey => {
+        (cvConfig[secKey] || []).forEach(item => {
+          item.selected = targetIds.has(item.id);
+        });
+      });
+
+      (cvConfig.skills || []).forEach(cat => {
+        const hasChild = (cat.items || []).some(it => targetIds.has(it.id));
+        cat.selected = targetIds.has(cat.id) || hasChild;
+        (cat.items || []).forEach(it => {
+          it.selected = targetIds.has(it.id);
+        });
+      });
+
+      if (preset.template && templatesCache[preset.template]) {
+        currentTemplateKey = preset.template;
+        templateSelect.value = preset.template;
+      }
+
+      history.replaceState(null, "", preset.tag);
+      renderControls();
+      renderCV();
+      statusMsg.textContent = "Applied target preset: " + preset.tag;
+    }
+
+    presetSelect.addEventListener("change", (e) => {
+      if (e.target.value) applyHashtagPreset(e.target.value);
+    });
+
+        templateSelect.addEventListener("change", (e) => {
+      currentTemplateKey = e.target.value;
+      renderCV();
+    });
+
+    // Save both cv_config.json and cv_presets.json inside cv_gen_assets.zip
+    async function downloadAssetsZip(configObj) {
+      const zip = new JSZip();
+      zip.file("cv_config.json", JSON.stringify(configObj, null, 2));
+      zip.file("cv_presets.json", JSON.stringify(cvPresets, null, 2));
+      Object.entries(templatesCache).forEach(([path, content]) => {
+        zip.file(path, content);
+      });
+
+      const blob = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "cv_gen_assets.zip";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function refreshTemplateDropdown() {
+      const labels = {
+        "templates/classic.j2": "Classic ATS (Standard)",
+        "templates/modern.j2": "Modern Clean (Left-Aligned)",
+        "templates/academic.j2": "Academic & Research Focus"
+      };
+      templateSelect.innerHTML = "";
+      Object.keys(templatesCache).forEach(path => {
+        const opt = document.createElement("option");
+        opt.value = path;
+        opt.textContent = labels[path] || path;
+        if (path === currentTemplateKey) opt.selected = true;
+        templateSelect.appendChild(opt);
+      });
+    }
+
+    function renderControls() {
+      controlsContainer.innerHTML = "";
+      renderStandardGroup(standardSections[0]);
+
+      if (cvConfig.skills && cvConfig.skills.length) {
+        const skillGroup = document.createElement("div");
+        skillGroup.className = "filter-group";
+        skillGroup.innerHTML = `<h3>Skills (Category &amp; Items)</h3>`;
+
+        cvConfig.skills.forEach(cat => {
+          const card = document.createElement("div");
+          card.className = "skill-category-card";
+
+          const catHeader = document.createElement("label");
+          catHeader.className = "skill-cat-header";
+
+          const catCheckbox = document.createElement("input");
+          catCheckbox.type = "checkbox";
+          catCheckbox.checked = Boolean(cat.selected);
+
+          const catTitle = document.createElement("strong");
+          catTitle.textContent = cat.class;
+
+          catHeader.appendChild(catCheckbox);
+          catHeader.appendChild(catTitle);
+          card.appendChild(catHeader);
+
+          const itemsWrap = document.createElement("div");
+          itemsWrap.className = "skill-items-wrap";
+
+          cat.items.forEach(item => {
+            const chip = document.createElement("label");
+            chip.className = "skill-chip" + (item.selected && cat.selected ? " active" : "");
+
+            const itemCb = document.createElement("input");
+            itemCb.type = "checkbox";
+            itemCb.checked = Boolean(item.selected);
+            itemCb.disabled = !cat.selected;
+
+            itemCb.addEventListener("change", () => {
+              item.selected = itemCb.checked;
+              chip.classList.toggle("active", item.selected);
+              renderCV();
+            });
+
+            chip.appendChild(itemCb);
+            chip.appendChild(document.createTextNode(item.name));
+            itemsWrap.appendChild(chip);
+          });
+
+          catCheckbox.addEventListener("change", () => {
+            cat.selected = catCheckbox.checked;
+            itemsWrap.querySelectorAll("input").forEach((inp, idx) => {
+              inp.disabled = !cat.selected;
+              inp.parentElement.classList.toggle("active", cat.selected && cat.items[idx].selected);
+            });
+            renderCV();
+          });
+
+          card.appendChild(itemsWrap);
+          skillGroup.appendChild(card);
+        });
+
+        controlsContainer.appendChild(skillGroup);
+      }
+
+      standardSections.slice(1).forEach(sec => renderStandardGroup(sec));
+    }
+
+    function renderStandardGroup(sec) {
+      if (!cvConfig[sec.key]) return;
+      const group = document.createElement("div");
+      group.className = "filter-group";
+      group.innerHTML = `<h3>${sec.title}</h3>`;
+
+      cvConfig[sec.key].forEach(item => {
+        const label = document.createElement("label");
+        label.className = "option-item";
+
+        const input = document.createElement("input");
+        input.type = sec.type;
+        input.name = sec.key;
+        input.value = item.id;
+        input.checked = Boolean(item.selected);
+
+        input.addEventListener("change", () => {
+          if (sec.type === "radio") {
+            cvConfig[sec.key].forEach(el => (el.selected = el.id === item.id));
+          } else {
+            item.selected = input.checked;
+          }
+          renderCV();
+        });
+
+        const textWrap = document.createElement("div");
+        textWrap.innerHTML = `<strong>${item.label}</strong><span class="option-desc">${item.description || item.title || item.role}</span>`;
+
+        label.appendChild(input);
+        label.appendChild(textWrap);
+        group.appendChild(label);
+      });
+
+      controlsContainer.appendChild(group);
+    }
+
+    function renderCV() {
+      const filteredSkills = (cvConfig.skills || [])
+        .filter(cat => cat.selected)
+        .map(cat => ({
+          class: cat.class,
+          items: cat.items.filter(i => i.selected).map(i => i.name)
+        }))
+        .filter(cat => cat.items.length > 0);
+
+      const filteredData = {
+        profile: cvConfig.profile,
+        summaries: (cvConfig.summaries || []).filter(i => i.selected),
+        skills: filteredSkills,
+        experience: (cvConfig.experience || []).filter(i => i.selected),
+        projects: (cvConfig.projects || []).filter(i => i.selected),
+        education: cvConfig.education || [],
+        publications: (cvConfig.publications || []).filter(i => i.selected)
+      };
+
+      const tplString = templatesCache[currentTemplateKey] || "";
+      cvDocument.innerHTML = nunjucks.renderString(tplString, filteredData);
+
+      requestAnimationFrame(() => {
+        const approxPages = Math.max(1, Math.ceil(cvDocument.scrollHeight / 1122));
+        pageEstimateEl.textContent = "Est. Pages: " + approxPages;
+      });
+}
+    // Native Print-to-PDF
+    document.getElementById("export-pdf-btn").addEventListener("click", () => {
+      const originalTitle = document.title;
+      document.title = `${cvConfig.profile.name.replace(/\s+/g, "_")}_CV`;
+      window.print();
+      document.title = originalTitle;
+    });
+
+    document.getElementById("export-zip-btn").addEventListener("click", async () => {
+      await downloadAssetsZip(cvConfig);
+      statusMsg.textContent = "Saved cv_gen_assets.zip!";
+    });
+
+    // Restore from cv_gen_assets.zip or standalone .json / .j2 files
+    document.getElementById("import-zip-input").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      try {
+        if (file.name.endsWith(".json")) {
+          const parsed = JSON.parse(await file.text());
+
+          // Detect whether uploaded JSON is cv_presets.json or cv_config.json
+          if (parsed.presets && Array.isArray(parsed.presets) && !parsed.profile) {
+            cvPresets = parsed;
+            renderPresetDropdown();
+            statusMsg.textContent = "Loaded presets from " + file.name + "!";
+          } else {
+            cvConfig = parsed;
+            renderControls();
+            renderCV();
+            statusMsg.textContent = "Loaded config from " + file.name + "!";
+          }
+        } else if (file.name.endsWith(".j2")) {
+          const customPath = "templates/" + file.name;
+          templatesCache[customPath] = await file.text();
+          currentTemplateKey = customPath;
+          refreshTemplateDropdown();
+          renderCV();
+          statusMsg.textContent = "Loaded custom template " + file.name + "!";
+        } else if (file.name.endsWith(".zip")) {
+          const zip = await JSZip.loadAsync(file);
+
+          // 1. Restore cv_config.json (Required)
+          const configFile = zip.file("cv_config.json");
+          if (!configFile) {
+            statusMsg.textContent = "Error: cv_config.json missing in ZIP.";
+            return;
+          }
+          cvConfig = JSON.parse(await configFile.async("string"));
+
+          // 2. Restore cv_presets.json (Optional)
+          const presetsFile = zip.file("cv_presets.json");
+          if (presetsFile) {
+            cvPresets = JSON.parse(await presetsFile.async("string"));
+          }
+
+          // 3. Restore all .j2 templates inside the ZIP
+          const j2Files = Object.keys(zip.files).filter(
+            name => name.endsWith(".j2") && !zip.files[name].dir
+          );
+          for (const path of j2Files) {
+            templatesCache[path] = await zip.file(path).async("string");
+          }
+          if (!templatesCache[currentTemplateKey] && j2Files.length > 0) {
+            currentTemplateKey = j2Files[0];
+          }
+
+          refreshTemplateDropdown();
+          renderPresetDropdown();
+          renderControls();
+          renderCV();
+          statusMsg.textContent = "Restored full session from " + file.name + "!";
+        }
+      } catch (err) {
+        statusMsg.textContent = "Failed to load uploaded file.";
+        console.error(err);
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    // Visual Config Builder Modal
+    const uid = (prefix) => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
+
+    // 1. Edit Current Config (Pre-populates modal with active cvConfig so you can edit/add/remove)
+    document.getElementById("edit-config-btn").addEventListener("click", (e) => {
+      e.preventDefault();
+      populateBuilderForm(cvConfig);
+      configModal.classList.remove("hidden");
+    });
+
+    // 2. Create New Blank Config (Opens empty modal)
+    document.getElementById("open-config-builder").addEventListener("click", (e) => {
+      e.preventDefault();
+      populateBuilderForm({
+        profile: {},
+        summaries: [{}],
+        skills: [{ class: "", items: [{}] }],
+        experience: [{ bullets: [""] }],
+        projects: [{}],
+        education: [{}],
+        publications: [{}]
+      });
+      configModal.classList.remove("hidden");
+    });
+
+    // 3. Create / Update a #Hashtag Preset from Currently Checked Boxes
+    document.getElementById("save-preset-btn").addEventListener("click", () => {
+      let rawTag = document.getElementById("new-preset-tag").value.trim();
+      const targetName = document.getElementById("new-preset-target").value.trim();
+
+      if (!rawTag) {
+        statusMsg.textContent = "Enter a #hashtag name first (e.g. #ml).";
+        return;
+      }
+      if (!rawTag.startsWith("#")) rawTag = "#" + rawTag;
+
+      // Gather all currently checked IDs across sections
+      const selectedIds = [];
+      ["summaries", "experience", "projects", "publications"].forEach(secKey => {
+        (cvConfig[secKey] || []).forEach(item => {
+          if (item.selected && item.id) selectedIds.push(item.id);
+        });
+      });
+
+      (cvConfig.skills || []).forEach(cat => {
+        if (cat.selected) {
+          if (cat.id) selectedIds.push(cat.id);
+          (cat.items || []).forEach(it => {
+            if (it.selected && it.id) selectedIds.push(it.id);
+          });
+        }
+      });
+
+      const newPreset = {
+        tag: rawTag,
+        target: targetName || rawTag.replace("#", "").toUpperCase() + " Role",
+        template: currentTemplateKey,
+        selectIds: selectedIds
+      };
+
+      // Update existing tag if it already exists, otherwise append
+      cvPresets.presets = cvPresets.presets || [];
+      const existingIdx = cvPresets.presets.findIndex(p => p.tag.toLowerCase() === rawTag.toLowerCase());
+      if (existingIdx >= 0) {
+        cvPresets.presets[existingIdx] = newPreset;
+      } else {
+        cvPresets.presets.push(newPreset);
+      }
+
+      renderPresetDropdown();
+      presetSelect.value = rawTag;
+      history.replaceState(null, "", rawTag);
+
+      document.getElementById("new-preset-tag").value = "";
+      document.getElementById("new-preset-target").value = "";
+      statusMsg.textContent = "Saved preset " + rawTag + " (" + selectedIds.length + " items)! Export ZIP to keep.";
+    });
+
+
+    document.getElementById("close-modal-btn").addEventListener("click", () => {
+      configModal.classList.add("hidden");
+    });
+
+    document.getElementById("clear-form-btn").addEventListener("click", () => {
+      populateBuilderForm({
+        profile: {},
+        summaries: [{}],
+        skills: [{ class: "", items: [{}] }],
+        experience: [{ bullets: [""] }],
+        projects: [{}],
+        education: [{}],
+        publications: [{}]
+      });
+    });
+
+    function populateBuilderForm(data) {
+      const p = data.profile || {};
+      document.getElementById("cfg-name").value = p.name || "";
+      document.getElementById("cfg-email").value = p.email || "";
+      document.getElementById("cfg-phone").value = p.phone || "";
+      document.getElementById("cfg-location").value = p.location || "";
+      document.getElementById("cfg-linkedin").value = p.linkedin || "";
+      document.getElementById("cfg-github").value = p.github || "";
+
+      const sumWrap = document.getElementById("builder-summaries");
+      sumWrap.innerHTML = "";
+      (data.summaries || []).forEach(s => addSummaryRow(s));
+
+      const skillWrap = document.getElementById("builder-skills");
+      skillWrap.innerHTML = "";
+      (data.skills || []).forEach(cat => addSkillCatRow(cat));
+
+      const expWrap = document.getElementById("builder-experience");
+      expWrap.innerHTML = "";
+      (data.experience || []).forEach(exp => addExpRow(exp));
+
+      const projWrap = document.getElementById("builder-projects");
+      projWrap.innerHTML = "";
+      (data.projects || []).forEach(proj => addProjRow(proj));
+
+      const eduWrap = document.getElementById("builder-education");
+      eduWrap.innerHTML = "";
+      (data.education || []).forEach(edu => addEduRow(edu));
+
+      const pubWrap = document.getElementById("builder-publications");
+      pubWrap.innerHTML = "";
+      (data.publications || []).forEach(pub => addPubRow(pub));
+    }
+
+    function addSummaryRow(s = {}) {
+      const div = document.createElement("div");
+      div.className = "builder-card sum-row";
+      div.innerHTML = `<div class="row-top"><input type="text" class="sum-label" placeholder="Option Label (e.g. Full-Stack Focus)" value="${s.label || ""}" /><button type="button" class="icon-remove" onclick="this.closest('.builder-card').remove()" title="Remove">&times;</button></div><textarea class="sum-desc" rows="2" placeholder="Professional summary paragraph...">${s.description || ""}</textarea>`;
+      document.getElementById("builder-summaries").appendChild(div);
+    }
+
+    function addSkillCatRow(cat = {}) {
+      const div = document.createElement("div");
+      div.className = "builder-card skill-cat-row";
+      div.innerHTML = `<div class="row-top"><input type="text" class="sk-class" placeholder="Category Name (e.g. Web Development)" value="${cat.class || ""}" /><button type="button" class="btn-add-mini" onclick="addSkillItemChip(this.closest('.skill-cat-row').querySelector('.sk-items-list'))">+ Skill</button><button type="button" class="icon-remove" onclick="this.closest('.builder-card').remove()" title="Remove Category">&times;</button></div><div class="sk-items-list"></div>`;
+      document.getElementById("builder-skills").appendChild(div);
+      const list = div.querySelector(".sk-items-list");
+      (cat.items && cat.items.length ? cat.items : [{}]).forEach(it => addSkillItemChip(list, it));
+    }
+
+    function addSkillItemChip(container, it = {}) {
+      const span = document.createElement("div");
+      span.className = "mini-input-chip";
+      span.innerHTML = `<input type="text" class="sk-item-name" placeholder="Skill (e.g. React)" value="${it.name || ""}" /><button type="button" onclick="this.parentElement.remove()" title="Remove Skill">&times;</button>`;
+      container.appendChild(span);
+    }
+
+    function addExpRow(exp = {}) {
+      const div = document.createElement("div");
+      div.className = "builder-card exp-row";
+      div.innerHTML = `<div class="row-top"><input type="text" class="exp-role" placeholder="Job Title / Role" value="${exp.role || ""}" /><input type="text" class="exp-company" placeholder="Company" value="${exp.company || ""}" /><button type="button" class="icon-remove" onclick="this.closest('.builder-card').remove()" title="Remove Role">&times;</button></div><div class="form-grid-2" style="margin-bottom:6px;"><input type="text" class="exp-period" placeholder="Period (e.g. Jan 2024 – Present)" value="${exp.period || ""}" /><input type="text" class="exp-location" placeholder="Location (e.g. Bengaluru, India)" value="${exp.location || ""}" /></div><div class="exp-bullets-list"></div><button type="button" class="btn-add-mini" style="margin-top:4px;" onclick="addBulletInput(this.previousElementSibling)">+ Add Bullet</button>`;
+      document.getElementById("builder-experience").appendChild(div);
+      const bList = div.querySelector(".exp-bullets-list");
+      (exp.bullets && exp.bullets.length ? exp.bullets : [""]).forEach(b => addBulletInput(bList, b));
+    }
+
+    function addBulletInput(container, text = "") {
+      const row = document.createElement("div");
+      row.className = "bullet-input-row";
+      row.innerHTML = `<input type="text" class="exp-bullet" placeholder="Achievement / responsibility bullet..." value="${text.replace(/"/g, "&quot;")}" /><button type="button" class="icon-remove" onclick="this.parentElement.remove()" title="Remove Bullet">&times;</button>`;
+      container.appendChild(row);
+    }
+
+    function addProjRow(proj = {}) {
+      const div = document.createElement("div");
+      div.className = "builder-card proj-row";
+      div.innerHTML = `<div class="row-top"><input type="text" class="proj-name" placeholder="Project Name" value="${proj.name || ""}" /><input type="text" class="proj-tech" placeholder="Tech Stack (e.g. React, Python)" value="${proj.tech || ""}" /><button type="button" class="icon-remove" onclick="this.closest('.builder-card').remove()" title="Remove Project">&times;</button></div><textarea class="proj-desc" rows="2" placeholder="Project description...">${proj.description || ""}</textarea>`;
+      document.getElementById("builder-projects").appendChild(div);
+    }
+
+       function addEduRow(edu = {}) {
+      const div = document.createElement("div");
+      div.className = "builder-card edu-row";
+      div.innerHTML = `<div class="row-top"><input type="text" class="edu-degree" placeholder="Degree (e.g. B.Tech in CSE)" value="${edu.degree || ""}" /><input type="text" class="edu-inst" placeholder="Institution / University" value="${edu.institution || ""}" /><input type="text" class="edu-period" placeholder="Years (e.g. 2018 – 2022)" value="${edu.period || ""}" style="max-width:150px;" /><button type="button" class="icon-remove" onclick="this.closest('.builder-card').remove()" title="Remove">&times;</button></div>`;
+      document.getElementById("builder-education").appendChild(div);
+    }
+
+    function addPubRow(pub = {}) {
+      const div = document.createElement("div");
+      div.className = "builder-card pub-row";
+      div.innerHTML =
+        '<div class="row-top">' +
+          '<input type="text" class="pub-title" placeholder="Paper / Publication Title" value="' + (pub.title || "").replace(/"/g, "&quot;") + '" />' +
+          '<input type="text" class="pub-year" placeholder="Year" value="' + (pub.year || "").replace(/"/g, "&quot;") + '" style="max-width:90px;" />' +
+          '<button type="button" class="icon-remove" onclick="this.closest(\'.builder-card\').remove()" title="Remove">&times;</button>' +
+        '</div>' +
+        '<div class="form-grid-3">' +
+          '<input type="text" class="pub-authors" placeholder="Authors (e.g. A. Sharma, R. Verma)" value="' + (pub.authors || "").replace(/"/g, "&quot;") + '" />' +
+          '<input type="text" class="pub-venue" placeholder="Journal / Conference" value="' + (pub.venue || "").replace(/"/g, "&quot;") + '" />' +
+          '<input type="text" class="pub-link" placeholder="DOI / Link (optional)" value="' + (pub.link || "").replace(/"/g, "&quot;") + '" />' +
+        '</div>';
+      document.getElementById("builder-publications").appendChild(div);
+    }
+
+    function buildConfigFromForm() {
+      const summaries = Array.from(document.querySelectorAll(".sum-row")).map((row, idx) => {
+        const desc = row.querySelector(".sum-desc").value.trim();
+        const label = row.querySelector(".sum-label").value.trim() || ("Summary " + (idx + 1));
+        return desc ? { id: uid("sum"), label: label, selected: idx === 0, description: desc } : null;
+      }).filter(Boolean);
+
+      const skills = Array.from(document.querySelectorAll(".skill-cat-row")).map(row => {
+        const cls = row.querySelector(".sk-class").value.trim();
+        const items = Array.from(row.querySelectorAll(".sk-item-name"))
+          .map(inp => inp.value.trim())
+          .filter(Boolean)
+          .map(name => ({ id: uid("sk"), name: name, selected: true }));
+        return cls && items.length ? { id: uid("skill-cls"), class: cls, selected: true, items: items } : null;
+      }).filter(Boolean);
+
+      const experience = Array.from(document.querySelectorAll(".exp-row")).map(row => {
+        const role = row.querySelector(".exp-role").value.trim();
+        const company = row.querySelector(".exp-company").value.trim();
+        const period = row.querySelector(".exp-period").value.trim();
+        const location = row.querySelector(".exp-location").value.trim();
+        const bullets = Array.from(row.querySelectorAll(".exp-bullet"))
+          .map(inp => inp.value.trim())
+          .filter(Boolean);
+        return (role || company) ? {
+          id: uid("exp"),
+          label: (company || "Role") + " (" + (role || "Position") + ")",
+          selected: true,
+          role: role,
+          company: company,
+          period: period,
+          location: location,
+          bullets: bullets
+        } : null;
+      }).filter(Boolean);
+
+      const projects = Array.from(document.querySelectorAll(".proj-row")).map(row => {
+        const name = row.querySelector(".proj-name").value.trim();
+        const tech = row.querySelector(".proj-tech").value.trim();
+        const description = row.querySelector(".proj-desc").value.trim();
+        return name ? { id: uid("proj"), label: name, selected: true, name: name, tech: tech, description: description } : null;
+      }).filter(Boolean);
+
+      const education = Array.from(document.querySelectorAll(".edu-row")).map(row => {
+        const degree = row.querySelector(".edu-degree").value.trim();
+        const institution = row.querySelector(".edu-inst").value.trim();
+        const period = row.querySelector(".edu-period").value.trim();
+        return (degree || institution) ? { degree: degree, institution: institution, period: period } : null;
+      }).filter(Boolean);
+
+      const publications = Array.from(document.querySelectorAll(".pub-row")).map(row => {
+        const title = row.querySelector(".pub-title").value.trim();
+        const year = row.querySelector(".pub-year").value.trim();
+        const authors = row.querySelector(".pub-authors").value.trim();
+        const venue = row.querySelector(".pub-venue").value.trim();
+        const link = row.querySelector(".pub-link").value.trim();
+        const shortTitle = title.slice(0, 32) + (title.length > 32 ? "..." : "");
+        return title ? {
+          id: uid("pub"),
+          label: shortTitle + " (" + (year || "N/A") + ")",
+          selected: true,
+          title: title,
+          authors: authors,
+          venue: venue,
+          year: year,
+          link: link
+        } : null;
+      }).filter(Boolean);
+
+      return {
+        profile: {
+          name: document.getElementById("cfg-name").value.trim() || "Your Name",
+          email: document.getElementById("cfg-email").value.trim(),
+          phone: document.getElementById("cfg-phone").value.trim(),
+          location: document.getElementById("cfg-location").value.trim(),
+          linkedin: document.getElementById("cfg-linkedin").value.trim(),
+          github: document.getElementById("cfg-github").value.trim()
+        },
+        summaries: summaries,
+        skills: skills,
+        experience: experience,
+        projects: projects,
+        education: education,
+        publications: publications
+      };
+    }
+    // Save current checked options & active template into cvPresets (cv_presets.json)
+    document.getElementById("save-preset-btn").addEventListener("click", () => {
+      let tag = document.getElementById("new-preset-tag").value.trim();
+      const target = document.getElementById("new-preset-target").value.trim();
+
+      if (!tag) {
+        statusMsg.textContent = "Please enter a #hashtag (e.g. #backend).";
+        return;
+      }
+      if (!tag.startsWith("#")) tag = "#" + tag;
+
+      // Collect all currently checked IDs across sections
+      const selectIds = [];
+      ["summaries", "experience", "projects", "publications"].forEach(secKey => {
+        (cvConfig[secKey] || []).forEach(item => {
+          if (item.selected && item.id) selectIds.push(item.id);
+        });
+      });
+
+      (cvConfig.skills || []).forEach(cat => {
+        if (cat.selected) {
+          if (cat.id) selectIds.push(cat.id);
+          (cat.items || []).forEach(it => {
+            if (it.selected && it.id) selectIds.push(it.id);
+          });
+        }
+      });
+
+      const presetEntry = {
+        tag: tag,
+        target: target || tag.replace("#", "").toUpperCase() + " Role",
+        template: currentTemplateKey,
+        selectIds: selectIds
+      };
+
+      // Update if #tag already exists, otherwise append
+      cvPresets.presets = cvPresets.presets || [];
+      const existingIndex = cvPresets.presets.findIndex(
+        p => p.tag.toLowerCase() === tag.toLowerCase()
+      );
+
+      if (existingIndex >= 0) {
+        cvPresets.presets[existingIndex] = presetEntry;
+      } else {
+        cvPresets.presets.push(presetEntry);
+      }
+
+      renderPresetDropdown();
+      presetSelect.value = tag;
+      history.replaceState(null, "", tag);
+
+      document.getElementById("new-preset-tag").value = "";
+      document.getElementById("new-preset-target").value = "";
+      statusMsg.textContent = "Saved " + tag + " (" + selectIds.length + " items) to presets! Click Save Assets (.zip) to download.";
+    });
+
+
+document.getElementById("apply-config-btn").addEventListener("click", () => {
+cvConfig = buildConfigFromForm();
+renderControls();
+renderCV();
+configModal.classList.add("hidden");
+statusMsg.textContent = "Applied custom config directly!";
+});
+document.getElementById("save-builder-zip-btn").addEventListener("click", async () => {
+const newCfg = buildConfigFromForm();
+cvConfig = newCfg;
+renderControls();
+renderCV();
+await downloadAssetsZip(newCfg);
+configModal.classList.add("hidden");
+statusMsg.textContent = "Saved new config to cv_gen_assets.zip!";
+});
+init();
+</script>
+</body>
+</html>

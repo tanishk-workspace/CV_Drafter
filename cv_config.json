@@ -1,0 +1,133 @@
+{
+  "profile": {
+    "name": "Aarav Sharma",
+    "email": "aarav.sharma@example.com",
+    "phone": "+91 98765 43210",
+    "location": "Lucknow, UP, India",
+    "linkedin": "https://linkedin.com",
+    "github": "https://github.com"
+  },
+  "summaries": [
+    {
+      "id": "sum-fullstack",
+      "label": "Full-Stack Engineer",
+      "selected": true,
+      "description": "Results-driven Full-Stack Engineer with 3+ years of experience building scalable web applications using React, Node.js, and PostgreSQL."
+    },
+    {
+      "id": "sum-research",
+      "label": "AI & Systems Researcher",
+      "selected": false,
+      "description": "Software Engineer and Researcher specializing in distributed systems, NLP pipelines, and applied machine learning."
+    }
+  ],
+  "skills": [
+    {
+      "id": "skill-cls-web",
+      "class": "Web Development",
+      "selected": true,
+      "items": [
+        { "id": "sk-react", "name": "React", "selected": true },
+        { "id": "sk-node", "name": "Node.js", "selected": true },
+        { "id": "sk-ts", "name": "TypeScript", "selected": true },
+        { "id": "sk-next", "name": "Next.js", "selected": false },
+        { "id": "sk-htmlcss", "name": "HTML5 & CSS3", "selected": true }
+      ]
+    },
+    {
+      "id": "skill-cls-lang",
+      "class": "Programming Languages",
+      "selected": true,
+      "items": [
+        { "id": "sk-py", "name": "Python", "selected": true },
+        { "id": "sk-cpp", "name": "C++", "selected": false },
+        { "id": "sk-sql", "name": "SQL (PostgreSQL)", "selected": true }
+      ]
+    },
+    {
+      "id": "skill-cls-cloud",
+      "class": "Cloud & DevOps",
+      "selected": false,
+      "items": [
+        { "id": "sk-docker", "name": "Docker", "selected": true },
+        { "id": "sk-aws", "name": "AWS (EC2, S3)", "selected": true },
+        { "id": "sk-gha", "name": "GitHub Actions", "selected": true }
+      ]
+    }
+  ],
+  "experience": [
+    {
+      "id": "exp-1",
+      "label": "TechNova Solutions (Software Engineer)",
+      "selected": true,
+      "role": "Software Engineer",
+      "company": "TechNova Solutions",
+      "period": "Jan 2024 – Present",
+      "location": "Bengaluru, India",
+      "bullets": [
+        "Engineered REST APIs handling 50k+ daily requests with a 35% reduction in average latency.",
+        "Migrated legacy frontend components to React and TypeScript, improving page load speeds by 40%."
+      ]
+    },
+    {
+      "id": "exp-2",
+      "label": "CloudByte Labs (Junior Developer)",
+      "selected": true,
+      "role": "Junior Web Developer",
+      "company": "CloudByte Labs",
+      "period": "Jun 2022 – Dec 2023",
+      "location": "Noida, India",
+      "bullets": [
+        "Developed responsive client dashboards using JavaScript, HTML5, and CSS3.",
+        "Resolved 120+ production bugs and improved automated test coverage to 85%."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj-1",
+      "label": "SmartStock Inventory Tracker",
+      "selected": true,
+      "name": "SmartStock Inventory Tracker",
+      "tech": "React, Node.js, PostgreSQL",
+      "description": "Built a real-time inventory tracking web app with low-stock alerts and CSV reporting."
+    },
+    {
+      "id": "proj-2",
+      "label": "ATS Keyword Analyzer",
+      "selected": false,
+      "name": "ATS Keyword Analyzer",
+      "tech": "Python, FastAPI, Vanilla JS",
+      "description": "Created a lightweight tool that compares job descriptions against resumes to highlight missing keywords."
+    }
+  ],
+  "education": [
+    {
+      "degree": "B.Tech in Computer Science and Engineering",
+      "institution": "Dr. A.P.J. Abdul Kalam Technical University",
+      "period": "2018 – 2022"
+    }
+  ],
+  "publications": [
+    {
+      "id": "pub-1",
+      "label": "Low-Latency Query Caching (IEEE 2024)",
+      "selected": true,
+      "title": "Adaptive Query Caching Strategies for High-Throughput Microservices",
+      "authors": "A. Sharma, R. Verma",
+      "venue": "IEEE International Conference on Cloud Computing (CLOUD)",
+      "year": "2024",
+      "link": "doi.org/10.1109/example.2024.001"
+    },
+    {
+      "id": "pub-2",
+      "label": "Indic NLP Tokenization (ACL Workshop 2023)",
+      "selected": false,
+      "title": "Subword Tokenization Efficiency for Low-Resource Hindi Corpora",
+      "authors": "A. Sharma, S. Gupta, K. Nair",
+      "venue": "Proceedings of the Workshop on Indic NLP",
+      "year": "2023",
+      "link": "aclanthology.org/example.2023"
+    }
+  ]
+}
