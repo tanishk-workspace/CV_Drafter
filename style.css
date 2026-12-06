@@ -528,3 +528,78 @@ body {
     display: none !important;
   }
 }
+/* Mobile & Tablet Responsive Layout */
+@media (max-width: 900px) {
+  .app-container {
+    flex-direction: column;
+  }
+
+  /* Unstick sidebar and let it span full width */
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: static;
+    border-right: none;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 16px;
+  }
+
+  /* Allow horizontal scrolling for the A4 paper preview on small screens */
+  .preview-wrapper {
+    padding: 16px 12px;
+    justify-content: flex-start;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Keep the A4 sheet intact so layout mirrors the PDF export */
+  .cv-page {
+    flex-shrink: 0;
+  }
+
+  /* Adjust Config Builder Modal for smaller screens */
+  .modal-backdrop {
+    padding: 10px;
+  }
+
+  .modal-card {
+    max-height: 95vh;
+  }
+
+  .modal-header {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .modal-header-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  /* Stack multi-column form grids into a single column */
+  .form-grid-2,
+  .form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-footer {
+    flex-direction: column;
+  }
+
+  .modal-footer .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .action-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .section-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+}
+
