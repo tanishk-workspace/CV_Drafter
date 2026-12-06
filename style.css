@@ -50,6 +50,25 @@ body {
   margin-bottom: 12px;
 }
 
+/* Stack Target Role dropdown and + Save button vertically (Desktop & Mobile) */
+.sidebar-header > div[style*="flex"],
+.template-selector > div {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  width: 100%;
+}
+
+.sidebar-header > div[style*="flex"] select,
+.template-selector > div select,
+.sidebar-header > div[style*="flex"] button,
+.template-selector > div button {
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+
 .template-selector label {
   display: block;
   font-size: 0.8rem;
@@ -528,78 +547,196 @@ body {
     display: none !important;
   }
 }
-/* Mobile & Tablet Responsive Layout */
+
+/* =========================================================
+   MODERN MOBILE APP UI (<= 900px)
+   ========================================================= */
 @media (max-width: 900px) {
+  body {
+    background-color: #eef2f6;
+    /* Leave breathing room for the floating bottom action bar */
+    padding-bottom: 76px;
+  }
+
   .app-container {
     flex-direction: column;
   }
 
-  /* Unstick sidebar and let it span full width */
+  /* 1. Clean Card-Style Controls Section */
   .sidebar {
     width: 100%;
     height: auto;
     position: static;
     border-right: none;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid #e2e8f0;
     padding: 16px;
+    background: #ffffff;
   }
 
-  /* Allow horizontal scrolling for the A4 paper preview on small screens */
-  .preview-wrapper {
-    padding: 16px 12px;
-    justify-content: flex-start;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+  .sidebar-header h2 {
+    font-size: 1.35rem;
+    letter-spacing: -0.01em;
   }
 
-  /* Keep the A4 sheet intact so layout mirrors the PDF export */
-  .cv-page {
+  /* Prevent iOS Safari auto-zoom on form focus & improve tap targets */
+  .template-selector select,
+  .modal-body input,
+  .modal-body textarea,
+  .modal-body select {
+    font-size: 16px !important;
+    min-height: 42px;
+  }
+
+  /* 2. Floating Frosted-Glass Bottom Bar for Primary Actions */
+  .action-grid {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 900;
+    margin: 0;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid #e2e8f0;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+    gap: 10px;
+  }
+
+  .action-grid .btn {
+    padding: 12px 10px;
+    font-size: 0.88rem;
+    border-radius: 10px;
+  }
+
+  /* 3. Bigger, Thumbs-Friendly Filter Cards & Skill Chips */
+  .option-item {
+    padding: 12px;
+    border-radius: 10px;
+    align-items: center;
+  }
+
+  .option-item input[type="checkbox"],
+  .option-item input[type="radio"],
+  .skill-cat-header input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 0;
     flex-shrink: 0;
   }
 
-  /* Adjust Config Builder Modal for smaller screens */
+  .skill-category-card {
+    padding: 12px;
+    border-radius: 10px;
+  }
+
+  .skill-items-wrap {
+    padding-left: 0;
+    margin-top: 8px;
+    gap: 8px;
+  }
+
+  .skill-chip {
+    padding: 6px 12px;
+    font-size: 0.82rem;
+  }
+
+  /* 4. Auto-Scaled A4 Live Preview (Fits Screen Width Cleanly) */
+  .preview-wrapper {
+    padding: 16px 12px 24px;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  .preview-wrapper > div {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .page-info {
+    width: 100%;
+    max-width: 794px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .cv-page {
+    /* Proportionally shrinks 210mm (794px) to fit screen width without horizontal scroll */
+    zoom: calc((100vw - 24px) / 794px);
+    border-radius: 4px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  }
+
+  /* 5. Native Bottom-Sheet Experience for Config Builder Modal */
   .modal-backdrop {
-    padding: 10px;
+    padding: 0;
+    align-items: flex-end;
   }
 
   .modal-card {
-    max-height: 95vh;
+    max-width: 100%;
+    max-height: 92vh;
+    border-radius: 18px 18px 0 0;
+    animation: slideUpSheet 0.22s ease-out;
   }
 
   .modal-header {
+    padding: 16px;
     flex-direction: column;
     gap: 10px;
   }
 
   .modal-header-actions {
     width: 100%;
-    justify-content: flex-end;
+    justify-content: space-between;
   }
 
-  /* Stack multi-column form grids into a single column */
+  .modal-body {
+    padding: 16px;
+  }
+
   .form-grid-2,
   .form-grid-3 {
     grid-template-columns: 1fr;
+    gap: 10px;
   }
 
   .modal-footer {
-    flex-direction: column;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    flex-direction: column-reverse;
+    border-radius: 0;
   }
 
   .modal-footer .btn {
     width: 100%;
+    padding: 12px;
+    font-size: 0.9rem;
+    border-radius: 10px;
   }
 }
 
-@media (max-width: 480px) {
-  .action-grid {
-    grid-template-columns: 1fr;
+@keyframes slideUpSheet {
+  from {
+    transform: translateY(100%);
   }
-
-  .section-bar {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
+  to {
+    transform: translateY(0);
   }
 }
+
+/* Ensure PDF print export always renders at true 100% A4 scale */
+@media print {
+  body {
+    padding-bottom: 0 !important;
+  }
+  .cv-page {
+    zoom: 1 !important;
+    border-radius: 0 !important;
+  }
+}
+
 

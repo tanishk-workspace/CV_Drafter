@@ -1,0 +1,40 @@
+{
+  "presets": [
+    {
+      "tag": "#fullstack",
+      "target": "Full-Stack Web Developer",
+      "template": "templates/modern.j2",
+      "selectIds": [
+        "sum-fullstack",
+        "skill-cls-web", "sk-react", "sk-node", "sk-ts", "sk-htmlcss",
+        "skill-cls-lang", "sk-py", "sk-sql",
+        "exp-1", "exp-2",
+        "proj-1"
+      ]
+    },
+    {
+      "tag": "#research",
+      "target": "Academic & AI Researcher",
+      "template": "templates/academic.j2",
+      "selectIds": [
+        "sum-research",
+        "skill-cls-lang", "sk-py", "sk-cpp",
+        "exp-1",
+        "proj-2",
+        "pub-1", "pub-2"
+      ]
+    },
+    {
+      "tag": "#devops",
+      "target": "Backend & Cloud Engineer",
+      "template": "templates/classic.j2",
+      "selectIds": [
+        "sum-fullstack",
+        "skill-cls-cloud", "sk-docker", "sk-aws", "sk-gha",
+        "skill-cls-lang", "sk-py", "sk-sql",
+        "exp-1",
+        "proj-1"
+      ]
+    }
+  ]
+}
